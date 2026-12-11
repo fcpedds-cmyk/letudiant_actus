@@ -1,0 +1,43 @@
+name: Mise à jour flux L'Étudiant XML
+
+on:
+  schedule:
+    - cron: "15 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-feed:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances Python et Playwright
+        run: |
+          pip install playwright beautifulsoup4
+          python -m playwright install chromium
+          python -m playwright install-deps chromium
+
+      - name: Exécuter le script L'Étudiant
+        run: python letudiant_actus.py
+
+      - name: Publier flux-letudiant.xml mis à jour
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flux-letudiant.xml
+          if git diff --staged --quiet; then
+            echo "Aucun changement détecté dans flux-letudiant.xml."
+          else
+            git commit -m "Mise à jour automatique de flux-letudiant.xml"
+            git push
+          fi
