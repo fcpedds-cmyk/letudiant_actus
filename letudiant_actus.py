@@ -1,12 +1,21 @@
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
+import re
 from xml.etree.ElementTree import Element, SubElement, ElementTree
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
 URL = "https://www.letudiant.fr/fil-actu.html"
 OUTPUT_XML = Path("flux-letudiant.xml")
+
+
+def nettoyer_titre(texte: str) -> str:
+    # Retire "Ajouter aux favoris" en fin de chaîne (insensible à la casse)
+    texte = re.sub(r"\s*ajouter aux favoris\s*$", "", texte, flags=re.IGNORECASE)
+    # Retire un éventuel temps de lecture collé juste avant (ex. "2 min", "3 min")
+    texte = re.sub(r"\s*\d+\s*min\s*$", "", texte, flags=re.IGNORECASE)
+    return " ".join(texte.split()).strip()
 
 
 def recuperer_html(url: str) -> str:
@@ -63,7 +72,8 @@ def extraire_articles(html: str) -> list[dict]:
             continue
 
         href = lien.get("href", "").strip()
-        titre = " ".join(lien.get_text(" ", strip=True).split())
+        titre_brut = " ".join(lien.get_text(" ", strip=True).split())
+        titre = nettoyer_titre(titre_brut)
 
         if not href or not titre or len(titre) < 25:
             continue
